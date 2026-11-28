@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Content {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("HematitePortfolioContent")
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  url         String
+  description String
+  imageUrl    String
+  sortOrder   Int      @default(0)
+  category    String   @default("client") // "client" or "own"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder, createdAt])
+  @@map("HematitePortfolioProject")
+}
