@@ -36,6 +36,9 @@ export function AdminDashboard() {
   const router = useRouter();
   const { signOut } = useClerk();
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [savingLogo, setSavingLogo] = useState(false);
+  const [logoPreviewFailed, setLogoPreviewFailed] = useState(false);
   const [content, setContent] = useState<SiteContent | null>(null);
   const [draft, setDraft] = useState<SiteContent | null>(null);
   const [projects, setProjects] = useState<PortfolioProject[]>([]);
@@ -138,11 +141,19 @@ export function AdminDashboard() {
   }
 
   async function uploadFile(file: File): Promise<string> {
-    if (!file.type.startsWith("image/")) throw new Error("Please choose an image file.");
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+    if (!allowedTypes.has(file.type.toLowerCase())) {
+      throw new Error("Please choose a JPG, PNG, WebP or GIF image. HEIC files need conversion first.");
+    }
     if (file.size > 8 * 1024 * 1024) throw new Error("Image must be smaller than 8 MB.");
-    const result = await upload(`hematitelabs/${Date.now()}-${file.name}`, file, {
-      access: "public", handleUploadUrl: "/api/admin/upload",
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-100);
+    const result = await upload(`hematitelabs/${Date.now()}-${safeName}`, file, {
+      access: "public",
+      handleUploadUrl: "/api/admin/upload",
     });
+    if (!result.url || !result.url.startsWith("https://")) {
+      throw new Error("The upload did not return a public HTTPS image URL.");
+    }
     return result.url;
   }
 
@@ -151,6 +162,7 @@ export function AdminDashboard() {
     if (!file) return;
     setUploadingImage(true);
     setError("");
+    setNotice("");
     try {
       const imageUrl = await uploadFile(file);
       setProjectDraft((current) => ({ ...current, imageUrl }));
@@ -163,20 +175,73 @@ export function AdminDashboard() {
     }
   }
 
+  function validateLogoUrl(value: string): string {
+    const trimmed = value.trim();
+    if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      throw new Error("Enter a direct HTTPS image URL or upload a logo.");
+    }
+    if (parsed.protocol !== "https:") throw new Error("Logo URLs must use HTTPS.");
+    if (parsed.hostname === "ibb.co" || parsed.hostname === "imgbb.com") {
+      throw new Error("ImgBB sharing pages are not image URLs. Use a direct image link from i.ibb.co instead.");
+    }
+    if (parsed.hostname.endsWith(".private.blob.vercel-storage.com")) {
+      throw new Error("This image is in a PRIVATE Blob store. Connect a PUBLIC Blob store for website logos.");
+    }
+    return trimmed;
+  }
+
+  async function publishLogo(value: string) {
+    const logoUrl = validateLogoUrl(value);
+    setSavingLogo(true);
+    try {
+      await responseJson(await fetch("/api/admin/content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: { logoUrl } }),
+      }));
+      setDraft((current) => current ? { ...current, logoUrl } : current);
+      setContent((current) => current ? { ...current, logoUrl } : current);
+      setLogoPreviewFailed(false);
+      router.refresh();
+      return logoUrl;
+    } finally {
+      setSavingLogo(false);
+    }
+  }
+
+  async function saveLogoUrl() {
+    if (!draft) return;
+    setError("");
+    setNotice("");
+    try {
+      await publishLogo(draft.logoUrl);
+      setNotice("Logo saved and published. The public website now uses this image.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the logo. Check the database connection.");
+    }
+  }
+
   async function handleLogoUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    setUploadingImage(true);
+    setUploadingLogo(true);
     setError("");
+    setNotice("");
     try {
       const logoUrl = await uploadFile(file);
       setDraft((current) => current ? { ...current, logoUrl } : current);
-      setNotice("Logo uploaded. Click Save copy to publish it.");
+      setLogoPreviewFailed(false);
+      await publishLogo(logoUrl);
+      setNotice("Logo uploaded, saved and published automatically. No extra Save step is needed.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to upload the logo. Check Blob storage settings.");
+      setError(cause instanceof Error ? cause.message : "Unable to upload or save the logo. Check the Blob store and database.");
     } finally {
       event.target.value = "";
-      setUploadingImage(false);
+      setUploadingLogo(false);
     }
   }
 
@@ -313,7 +378,7 @@ export function AdminDashboard() {
               </div>
               {draft && (
                 <div className="space-y-4">
-                  {CONTENT_FIELDS.map((field) => (
+                  {CONTENT_FIELDS.filter((field) => field.key !== "logoUrl").map((field) => (
                     <label className="block" key={field.key}>
                       <span className="mb-1.5 block text-xs font-medium text-white/70">{field.label}</span>
                       {field.multiline ? (
@@ -334,15 +399,55 @@ export function AdminDashboard() {
                       )}
                     </label>
                   ))}
-                  <div className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
+                  <div className="rounded-xl border border-amber-200/20 bg-amber-200/[0.035] p-4" aria-label="Brand logo settings">
                     <div className="flex items-center gap-4">
-                      <img src={draft.logoUrl || "/hematite-mark.svg"} alt="Current logo preview" className="h-16 w-16 rounded-xl border border-white/10 object-contain" />
-                      <div><p className="text-sm font-semibold">Brand logo preview</p><p className="mt-1 text-xs text-white/50">Paste a direct image URL above or upload a new logo below.</p></div>
+                      <img
+                        key={draft.logoUrl}
+                        src={draft.logoUrl || "/hematite-mark.svg"}
+                        alt="Current logo preview"
+                        className="h-20 w-20 flex-none rounded-xl border border-white/10 bg-black/25 object-contain p-1"
+                        onError={(event) => {
+                          setLogoPreviewFailed(true);
+                          if (!event.currentTarget.src.endsWith("/hematite-mark.svg")) event.currentTarget.src = "/hematite-mark.svg";
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold">Brand logo</p>
+                        <p className="mt-1 text-xs leading-5 text-white/55">Upload a JPG, PNG, WebP or GIF. The logo is saved automatically after upload.</p>
+                      </div>
                     </div>
+                    {logoPreviewFailed && (
+                      <p className="mt-3 rounded-lg border border-rose-300/30 bg-rose-300/5 p-2 text-xs text-rose-200" role="alert">
+                        This URL is not displaying as an image. Use a direct image URL, not a sharing-page link.
+                      </p>
+                    )}
+                    <label className="mt-4 block text-xs font-medium text-white/70" htmlFor="logo-url-input">Direct logo image URL</label>
+                    <input
+                      id="logo-url-input"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-white/10 bg-black/25 px-3.5 text-sm text-white outline-none focus:border-amber-200/40"
+                      type="text"
+                      spellCheck={false}
+                      value={draft.logoUrl}
+                      onChange={(event) => {
+                        setLogoPreviewFailed(false);
+                        setDraft((current) => current ? { ...current, logoUrl: event.target.value } : current);
+                      }}
+                      placeholder="https://.../logo.png"
+                    />
+                    <button
+                      className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-amber-200 px-4 text-xs font-semibold text-[#221a1d] transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
+                      disabled={savingLogo || uploadingLogo || !draft.logoUrl.trim()}
+                      onClick={() => void saveLogoUrl()}
+                      type="button"
+                    >
+                      <Save size={14} aria-hidden="true" /> {savingLogo ? "Saving logo..." : "Save logo URL"}
+                    </button>
                     <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/20 p-3 text-xs text-white/70 hover:border-[#d5af91]/60">
-                      <ImagePlus size={16}/>{uploadingImage ? "Uploading…" : "Upload new logo (optional Blob)"}
-                      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleLogoUpload} disabled={uploadingImage} className="sr-only" />
+                      <ImagePlus size={16} aria-hidden="true" />
+                      {uploadingLogo || savingLogo ? "Uploading and publishing logo..." : "Upload logo to Vercel Blob"}
+                      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleLogoUpload} disabled={uploadingLogo || savingLogo} className="sr-only" />
                     </label>
+                    <p className="mt-2 text-[11px] leading-5 text-white/40">Images must be smaller than 8 MB. Connect a PUBLIC Vercel Blob store to the same Vercel project.</p>
                   </div>
                 </div>
               )}
