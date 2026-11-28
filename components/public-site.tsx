@@ -54,6 +54,83 @@ function InstagramIcon({
 }
 
 
+
+// CSS-transform animations keep the metallic artwork lightweight on mobile.
+function OrbitalThreads() {
+  const tracks = ["front", "middle", "back"] as const;
+
+  return (
+    <div className="metal-threads" aria-hidden="true">
+      {tracks.map((track) => (
+        <div className={`metal-thread metal-thread-${track}`} key={track}>
+          <svg viewBox="0 0 560 560" fill="none" focusable="false">
+            <defs>
+              <linearGradient id={`metal-thread-${track}-color`} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#f0d6c9" stopOpacity="0.12" />
+                <stop offset="24%" stopColor="#e6c9b6" stopOpacity="0.85" />
+                <stop offset="51%" stopColor="#c8ccd5" stopOpacity="0.28" />
+                <stop offset="79%" stopColor="#c9a4a6" stopOpacity="0.74" />
+                <stop offset="100%" stopColor="#eef0f4" stopOpacity="0.12" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="280"
+              cy="280"
+              r="235"
+              stroke={`url(#metal-thread-${track}-color)`}
+              strokeWidth="1.6"
+            />
+            <circle
+              cx="280"
+              cy="280"
+              r="221"
+              stroke={`url(#metal-thread-${track}-color)`}
+              strokeWidth="0.6"
+              strokeDasharray="8 15"
+              opacity="0.65"
+            />
+            <circle cx="515" cy="280" r="3.5" fill="#d5af91" />
+            <circle cx="45" cy="280" r="1.8" fill="#d6dbe3" />
+          </svg>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+type OrePlacement = "work-left" | "work-right" | "contact" | "social-left" | "social-right";
+
+function HematiteSculpture({ placement }: { placement: OrePlacement }) {
+  const faceId = `hematite-face-${placement}`;
+
+  return (
+    <div className={`ore-sculpture ore-sculpture-${placement}`} aria-hidden="true">
+      <div className="ore-sculpture-body">
+        <svg viewBox="0 0 210 240" fill="none" focusable="false">
+          <defs>
+            <linearGradient id={faceId} x1="12%" y1="6%" x2="91%" y2="95%">
+              <stop offset="0%" stopColor="#d9d5da" />
+              <stop offset="31%" stopColor="#8b8693" />
+              <stop offset="62%" stopColor="#313342" />
+              <stop offset="100%" stopColor="#b08880" />
+            </linearGradient>
+          </defs>
+          <path d="M97 4 170 38 204 126 154 223 62 234 5 155 27 49Z" fill={`url(#${faceId})`} />
+          <path d="M97 4 110 106 27 49Z" fill="#d1c2bc" />
+          <path d="M27 49 110 106 5 155Z" fill="#585662" />
+          <path d="M97 4 170 38 110 106Z" fill="#aaa5b0" />
+          <path d="M170 38 204 126 110 106Z" fill="#464653" />
+          <path d="M204 126 154 223 110 106Z" fill="#8b7c82" />
+          <path d="M154 223 62 234 110 106Z" fill="#272b38" />
+          <path d="M62 234 5 155 110 106Z" fill="#3b3d48" />
+          <path d="M97 4 110 106 154 223M27 49 110 106 204 126M5 155 110 106"
+                stroke="#f2e7e1" strokeWidth="1" strokeOpacity="0.31" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 function MagneticCTA({ href, className, children, external }: {
   href: string; className?: string; children: React.ReactNode; external?: boolean;
 }) {
@@ -372,6 +449,7 @@ export function PublicSite({
         </div>
 
         <div className="hero-art" aria-hidden="true">
+          <OrbitalThreads />
           <div className="orbit orbit-a" />
           <div className="orbit orbit-b" />
           <div className="orbit orbit-c" />
@@ -398,6 +476,8 @@ export function PublicSite({
       </section>
 
       <section className="work-section" id="work">
+        <HematiteSculpture placement="work-left" />
+        <HematiteSculpture placement="work-right" />
         <SectionNumber value="01" position="right" />
         <motion.div className="section-heading" {...reveal}>
           <div>
@@ -511,6 +591,7 @@ export function PublicSite({
       <section className="contact-section" id="contact">
         <SectionNumber value="02" position="left" />
         <motion.div className="contact-panel" {...reveal}>
+          <HematiteSculpture placement="contact" />
           <div className="contact-orbit" aria-hidden="true" />
           <div className="contact-ring-small" aria-hidden="true" />
           <div className="contact-copy">
@@ -551,6 +632,8 @@ export function PublicSite({
 
 
       <section className="social-section" id="social" aria-label="Connect with HematiteLabs">
+        <HematiteSculpture placement="social-left" />
+        <HematiteSculpture placement="social-right" />
         <div className="social-intro"><p className="eyebrow"><span className="eyebrow-dot" /> CONNECT WITH US</p><h2>{content.socialHeading}</h2><p>{content.socialDescription}</p></div>
         <div className="social-grid">
           {[
@@ -1890,8 +1973,112 @@ export function PublicSite({
         @keyframes ore-float-one { 50% { transform: rotate(-15deg) rotateY(13deg) translateY(-10px) scale(.68); } }
         @keyframes ore-float-two { 50% { transform: rotate(13deg) rotateY(-10deg) translateY(8px) scale(.62); } }
         @media (max-width: 1100px) { .social-grid {grid-template-columns: repeat(3,minmax(0,1fr));} }
-        @media (max-width: 650px) { .social-grid {grid-template-columns: repeat(2,minmax(0,1fr));} .social-section {padding-bottom:60px;} .social-card {padding:15px; gap:15px;} .ore-core,.orbit,.ore-fragment { animation: none !important; } }
-        @media (prefers-reduced-motion: reduce) { .ore-core,.orbit,.ore-fragment { animation: none !important; } }
+        @media (max-width: 650px) { .social-grid {grid-template-columns: repeat(2,minmax(0,1fr));} .social-section {padding-bottom:60px;} .social-card {padding:15px; gap:15px;}  .ore-core,.ore-fragment { animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .ore-core,.orbit,.ore-fragment,.metal-thread,.ore-sculpture-body { animation: none !important; } }
+
+        /* Lightweight animated metal filaments surrounding the hero mark. */
+        .metal-threads {
+          position: absolute;
+          inset: -18px -14%;
+          z-index: 1;
+          display: grid;
+          place-items: center;
+          pointer-events: none;
+          perspective: 800px;
+          transform-style: preserve-3d;
+        }
+        .metal-thread {
+          position: absolute;
+          width: min(114%, 560px);
+          aspect-ratio: 1;
+          transform-origin: center;
+          backface-visibility: visible;
+        }
+        .metal-thread svg { display: block; width: 100%; height: 100%; }
+        .metal-thread-front { animation: hematite-thread-front 23s linear infinite; }
+        .metal-thread-middle { animation: hematite-thread-middle 34s linear infinite reverse; }
+        .metal-thread-back { animation: hematite-thread-back 45s linear infinite; opacity: .72; }
+        .hero-art > .orbit { opacity: .48; }
+
+        /* Faceted 3D hematite fragments recur across the portfolio. */
+        .ore-sculpture {
+          position: absolute;
+          pointer-events: none;
+          z-index: 0;
+          perspective: 800px;
+          filter: drop-shadow(12px 18px 16px rgba(0, 0, 0, .34));
+        }
+        .ore-sculpture-body {
+          width: 100%; height: 100%;
+          transform-style: preserve-3d;
+          animation: hematite-facet-float 17s ease-in-out infinite;
+          transform-origin: center;
+        }
+        .ore-sculpture svg { display: block; width: 100%; height: 100%; }
+        .ore-sculpture-work-left { width: 108px; height: 124px; top: 78px; left: -78px; opacity: .62; }
+        .ore-sculpture-work-right { width: 94px; height: 108px; right: -58px; bottom: 76px; opacity: .57; }
+        .ore-sculpture-work-right .ore-sculpture-body { animation-delay: -8s; }
+        .ore-sculpture-contact { width: 128px; height: 146px; right: 8%; top: 12%; opacity: .33; }
+        .ore-sculpture-contact .ore-sculpture-body { animation-delay: -4s; }
+        .ore-sculpture-social-left { width: 78px; height: 94px; left: -58px; top: 12px; opacity: .6; }
+        .ore-sculpture-social-left .ore-sculpture-body { animation-delay: -10s; }
+        .ore-sculpture-social-right { width: 102px; height: 116px; right: -65px; bottom: 54px; opacity: .54; }
+        .ore-sculpture-social-right .ore-sculpture-body { animation-delay: -5s; }
+        .section-heading, .work-categories, .empty-state, .social-intro, .social-grid { position: relative; z-index: 1; }
+
+        @keyframes hematite-thread-front {
+          from { transform: rotateX(61deg) rotateY(-16deg) rotateZ(-21deg); }
+          to { transform: rotateX(61deg) rotateY(-16deg) rotateZ(339deg); }
+        }
+        @keyframes hematite-thread-middle {
+          from { transform: rotateX(71deg) rotateY(25deg) rotateZ(50deg); }
+          to { transform: rotateX(71deg) rotateY(25deg) rotateZ(410deg); }
+        }
+        @keyframes hematite-thread-back {
+          from { transform: rotateX(48deg) rotateY(41deg) rotateZ(120deg); }
+          to { transform: rotateX(48deg) rotateY(41deg) rotateZ(480deg); }
+        }
+        @keyframes hematite-facet-float {
+          0%, 100% { transform: rotateX(-18deg) rotateY(-23deg) rotateZ(-12deg) translateY(0); }
+          50% { transform: rotateX(17deg) rotateY(21deg) rotateZ(8deg) translateY(-9px); }
+        }
+
+        @media (max-width: 680px) {
+          .metal-threads { inset: 0 -10%; }
+          .metal-thread { width: min(122%, 430px); }
+          .metal-thread-front { animation-duration: 37s; }
+          .metal-thread-middle { animation-duration: 48s; }
+          .metal-thread-back { display: none; }
+          .hero-art > .orbit { animation-duration: 68s; }
+          .ore-sculpture-work-right, .ore-sculpture-social-left, .ore-sculpture-contact { display: none; }
+          .ore-sculpture-work-left { top: 26px; left: -32px; width: 61px; height: 74px; opacity: .46; }
+          .ore-sculpture-social-right { right: -22px; bottom: 18px; width: 66px; height: 76px; opacity: .4; }
+          .ore-sculpture-body { animation-duration: 26s; }
+          .footer {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            justify-content: start;
+            justify-items: start;
+            align-items: center;
+            column-gap: 12px;
+            row-gap: 14px;
+            padding: 25px 0;
+          }
+          .footer .footer-brand {
+            grid-column: 1 / -1;
+            justify-self: start;
+            align-self: start;
+            margin-inline: 0;
+            padding-inline: 0;
+            transform: none !important;
+          }
+          .footer .footer-copy { grid-column: 1 / -1; order: 0; width: 100%; }
+          .footer .footer-instagram { justify-self: start; }
+          .footer .owner-link:not(.footer-instagram) { justify-self: end; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .metal-thread, .ore-sculpture-body, .hero-art > .orbit { animation: none !important; }
+        }
 
       `}</style>
     </main>
