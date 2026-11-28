@@ -2070,12 +2070,12 @@ export function PublicSite({
           }
           .footer .footer-brand {
             grid-column: 1 / -1;
-            justify-self: end;
+            justify-self: start;
             align-self: start;
-            margin-left: auto;
-            margin-right: 0;
+            margin-left: 6px;
+            margin-right: auto;
             padding-inline: 0;
-            text-align: right;
+            text-align: left;
             direction: ltr;
             transform: none !important;
           }
