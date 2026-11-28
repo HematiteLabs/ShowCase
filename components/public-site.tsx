@@ -2064,15 +2064,16 @@ export function PublicSite({
             justify-content: start;
             justify-items: start;
             align-items: center;
-            column-gap: 12px;
-            row-gap: 14px;
-            padding: 25px 0;
+            column-gap: 10px;
+            row-gap: 9px;
+            padding: 18px 0;
           }
           .footer .footer-brand {
             grid-column: 1 / -1;
             justify-self: start;
             align-self: start;
-            margin-left: 6px;
+            gap: 6px;
+            margin-left: 2px;
             margin-right: auto;
             padding-inline: 0;
             text-align: left;
