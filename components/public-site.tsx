@@ -835,10 +835,14 @@ export function PublicSite({
           letter-spacing: -0.035em;
         }
         .brand-mark {
+          display: block;
           width: 28px;
           height: 28px;
+          flex-shrink: 0;
+          border: 0;
           border-radius: 50%;
           object-fit: cover;
+          clip-path: circle(50% at center);
           transition: box-shadow 0.35s ease, filter 0.35s ease;
         }
         .brand:hover .brand-mark {
@@ -1940,10 +1944,10 @@ export function PublicSite({
         .studio { background: radial-gradient(ellipse at 73% 9%, rgba(87, 65, 98, .26), transparent 36%), radial-gradient(ellipse at 10% 52%, rgba(60, 69, 98, .17), transparent 42%), #090a11; }
         .hero-title { font-weight: 610; max-width: 780px; color: #f2eef2; }
         .hero-art { transform-style: preserve-3d; }
-        .art-core.ore-core { overflow: visible; border-radius: 28%; width: clamp(186px, 21vw, 292px); transform: rotateX(8deg) rotateY(-10deg); border: 1px solid rgba(245,234,220,.24); background: conic-gradient(from 115deg, #15141e, #484450, #a79590, #333541, #11141f, #6c6270, #15141e); box-shadow: inset 0 0 60px rgba(12,9,19,.6), 18px 22px 58px rgba(0,0,0,.55), 0 0 100px rgba(162,132,145,.08); backdrop-filter: none; animation: ore-breathe 9s ease-in-out infinite; }
-        .ore-core::before { inset: 12%; border-radius: 24%; border-color: rgba(255,255,255,.18); }
+        .art-core.ore-core { overflow: hidden; border-radius: 50%; width: clamp(186px, 21vw, 292px); transform: rotateX(8deg) rotateY(-10deg); border: 0; background: conic-gradient(from 115deg, #15141e, #484450, #a79590, #333541, #11141f, #6c6270, #15141e); box-shadow: inset 0 0 60px rgba(12,9,19,.6), 18px 22px 58px rgba(0,0,0,.55), 0 0 100px rgba(162,132,145,.08); backdrop-filter: none; animation: ore-breathe 9s ease-in-out infinite; }
+        .ore-core::before { inset: 9%; border-radius: 50%; border-color: rgba(255,255,255,.1); }
         .ore-core-shine { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(130deg, rgba(255,255,255,.2), transparent 35%, rgba(255,255,255,.03) 55%, transparent); pointer-events:none; }
-        .hero-logo { width: 72%; height: 72%; margin: auto; object-fit: contain; border-radius: 20%; filter: drop-shadow(0 8px 15px rgba(0,0,0,.42)); }
+        .hero-logo { display: block; width: 88%; height: 88%; margin: auto; border-radius: 50%; object-fit: cover; clip-path: circle(50% at center); filter: drop-shadow(0 8px 15px rgba(0,0,0,.42)); }
         .orbit { will-change: auto; transform: rotate(-22deg); }
         .orbit-a { animation: ore-orbit 42s linear infinite; }
         .orbit-b { animation: ore-orbit-reverse 64s linear infinite; }
@@ -2066,10 +2070,13 @@ export function PublicSite({
           }
           .footer .footer-brand {
             grid-column: 1 / -1;
-            justify-self: start;
+            justify-self: end;
             align-self: start;
-            margin-inline: 0;
+            margin-left: auto;
+            margin-right: 0;
             padding-inline: 0;
+            text-align: right;
+            direction: ltr;
             transform: none !important;
           }
           .footer .footer-copy { grid-column: 1 / -1; order: 0; width: 100%; }
