@@ -6,9 +6,25 @@ import {
   useInView,
   type Variants,
 } from "framer-motion";
-import { ArrowDownRight, ArrowUpRight, MoveUpRight, Github, Facebook, Mail } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, MoveUpRight, Mail } from "lucide-react";
 import { useRef } from "react";
 import type { PortfolioProject, SiteContent } from "@/lib/site-copy";
+
+function GitHubIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 .75A11.25 11.25 0 0 0 8.44 22.67c.56.1.77-.24.77-.54v-2.08c-3.13.68-3.79-1.32-3.79-1.32-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1.01 1.72 2.65 1.22 3.3.93.1-.73.4-1.22.72-1.5-2.5-.28-5.14-1.25-5.14-5.56 0-1.23.44-2.23 1.16-3.01-.11-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15A10.8 10.8 0 0 1 12 6.36c.96 0 1.92.13 2.82.38 2.15-1.45 3.09-1.15 3.09-1.15.62 1.55.23 2.69.12 2.98.72.78 1.15 1.78 1.15 3.01 0 4.32-2.64 5.28-5.15 5.56.41.35.77 1.03.77 2.09v2.9c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z" />
+    </svg>
+  );
+}
+
+function FacebookIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.52 1.5-3.92 3.8-3.92 1.1 0 2.25.2 2.25.2v2.5h-1.27c-1.25 0-1.64.78-1.64 1.58v1.86h2.78l-.44 2.91h-2.34V22C18.34 21.24 22 17.08 22 12.06Z" />
+    </svg>
+  );
+}
 
 function InstagramIcon({
   size = 16,
@@ -538,9 +554,9 @@ export function PublicSite({
         <div className="social-intro"><p className="eyebrow"><span className="eyebrow-dot" /> CONNECT WITH US</p><h2>{content.socialHeading}</h2><p>{content.socialDescription}</p></div>
         <div className="social-grid">
           {[
-            { label: "GitHub", handle: "HematiteLabs", url: content.socialGitHub, icon: <Github size={20} /> },
+            { label: "GitHub", handle: "HematiteLabs", url: content.socialGitHub, icon: <GitHubIcon size={20} /> },
             { label: "Instagram", handle: "@hematitelabs", url: content.socialInstagram, icon: <InstagramIcon size={20} /> },
-            { label: "Facebook", handle: "hematitelabs", url: content.socialFacebook, icon: <Facebook size={20} /> },
+            { label: "Facebook", handle: "hematitelabs", url: content.socialFacebook, icon: <FacebookIcon size={20} /> },
             { label: "X", handle: "@hematitelabs", url: content.socialX, icon: <span className="social-x-icon">𝕏</span> },
             { label: "Email", handle: content.contactEmail, url: `mailto:${content.contactEmail}`, icon: <Mail size={20} /> },
           ].filter(item => item.url).map((item) => (
