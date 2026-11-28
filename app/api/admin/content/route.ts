@@ -47,7 +47,7 @@ export async function PUT(request: NextRequest) {
 
   const allowed = new Set(CONTENT_FIELDS.map(({ key }) => key));
   const entries = Object.entries(values) as [keyof SiteContent, unknown][];
-  if (!entries.length || entries.some(([key, value]) => !allowed.has(key) || typeof value !== "string" || value.length > 10_000)) {
+  if (!entries.length || entries.some(([key, value]) => !allowed.has(key) || typeof value !== "string" || value.length > (key === "logoUrl" ? 3_000_000 : 10_000))) {
     return NextResponse.json({ error: "One or more fields are invalid or too long." }, { status: 400 });
   }
 
@@ -57,13 +57,21 @@ export async function PUT(request: NextRequest) {
   }
 
   const urlFields = ["logoUrl", "socialGitHub", "socialInstagram", "socialFacebook", "socialX"] as const;
+  const imageDataUrlPattern = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
   for (const key of urlFields) {
     const value = values[key];
-    if (typeof value === "string" && value.trim() && !value.startsWith("/") && !/^https:\/\//i.test(value)) {
-      return NextResponse.json({ error: `${key} must be a valid HTTPS URL.` }, { status: 400 });
+    if (typeof value !== "string" || !value.trim()) continue;
+    if (key === "logoUrl" && value.startsWith("data:")) {
+      if (value.length > 3_000_000 || !imageDataUrlPattern.test(value)) {
+        return NextResponse.json({ error: "Logo uploads must be JPG, PNG, WebP or GIF images within the size limit." }, { status: 400 });
+      }
+      continue;
     }
-    if (typeof value === "string" && value.startsWith("//")) {
+    if (value.startsWith("//")) {
       return NextResponse.json({ error: `${key} cannot use a protocol-relative URL.` }, { status: 400 });
+    }
+    if (!value.startsWith("/") && !/^https:\/\//i.test(value)) {
+      return NextResponse.json({ error: `${key} must be a valid HTTPS URL.` }, { status: 400 });
     }
   }
 
