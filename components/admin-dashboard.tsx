@@ -2,10 +2,10 @@
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useClerk } from "@clerk/nextjs";
-import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUpRight, ImagePlus, LogOut, Plus, Save, Trash2, X } from "lucide-react";
 import { CONTENT_FIELDS, type PortfolioProject, type ProjectCategory, type SiteContent } from "@/lib/site-copy";
+import { prepareImageForDatabase } from "@/lib/image-upload";
 
 type ProjectDraft = {
   name: string;
@@ -140,21 +140,8 @@ export function AdminDashboard() {
     setProjectDraft(emptyProject);
   }
 
-  async function uploadFile(file: File): Promise<string> {
-    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-    if (!allowedTypes.has(file.type.toLowerCase())) {
-      throw new Error("Please choose a JPG, PNG, WebP or GIF image. HEIC files need conversion first.");
-    }
-    if (file.size > 8 * 1024 * 1024) throw new Error("Image must be smaller than 8 MB.");
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-100);
-    const result = await upload(`hematitelabs/${Date.now()}-${safeName}`, file, {
-      access: "public",
-      handleUploadUrl: "/api/admin/upload",
-    });
-    if (!result.url || !result.url.startsWith("https://")) {
-      throw new Error("The upload did not return a public HTTPS image URL.");
-    }
-    return result.url;
+  async function uploadFile(file: File, purpose: "logo" | "project"): Promise<string> {
+    return prepareImageForDatabase(file, purpose);
   }
 
   async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -164,11 +151,11 @@ export function AdminDashboard() {
     setError("");
     setNotice("");
     try {
-      const imageUrl = await uploadFile(file);
+      const imageUrl = await uploadFile(file, "project");
       setProjectDraft((current) => ({ ...current, imageUrl }));
-      setNotice("Image uploaded. Save the project to publish it.");
+      setNotice("Image prepared without Blob. Save the project to publish it.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to upload the image. Check Blob storage settings.");
+      setError(cause instanceof Error ? cause.message : "Could not process the image.");
     } finally {
       event.target.value = "";
       setUploadingImage(false);
@@ -178,6 +165,12 @@ export function AdminDashboard() {
   function validateLogoUrl(value: string): string {
     const trimmed = value.trim();
     if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+    if (trimmed.startsWith("data:image/")) {
+      if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(trimmed) || trimmed.length > 3_000_000) {
+        throw new Error("The uploaded logo is not a supported raster image or is too large.");
+      }
+      return trimmed;
+    }
     let parsed: URL;
     try {
       parsed = new URL(trimmed);
@@ -232,13 +225,13 @@ export function AdminDashboard() {
     setError("");
     setNotice("");
     try {
-      const logoUrl = await uploadFile(file);
+      const logoUrl = await uploadFile(file, "logo");
       setDraft((current) => current ? { ...current, logoUrl } : current);
       setLogoPreviewFailed(false);
       await publishLogo(logoUrl);
-      setNotice("Logo uploaded, saved and published automatically. No extra Save step is needed.");
+      setNotice("Logo saved directly to the database and published. No Blob store or extra Save step is needed.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to upload or save the logo. Check the Blob store and database.");
+      setError(cause instanceof Error ? cause.message : "Could not process or save the logo. Check the database connection.");
     } finally {
       event.target.value = "";
       setUploadingLogo(false);
@@ -427,12 +420,12 @@ export function AdminDashboard() {
                       className="mt-1.5 h-11 w-full rounded-lg border border-white/10 bg-black/25 px-3.5 text-sm text-white outline-none focus:border-amber-200/40"
                       type="text"
                       spellCheck={false}
-                      value={draft.logoUrl}
+                      value={draft.logoUrl.startsWith("data:image/") ? "" : draft.logoUrl}
                       onChange={(event) => {
                         setLogoPreviewFailed(false);
                         setDraft((current) => current ? { ...current, logoUrl: event.target.value } : current);
                       }}
-                      placeholder="https://.../logo.png"
+                      placeholder={draft.logoUrl.startsWith("data:image/") ? "Uploaded logo saved in the database" : "https://.../logo.png"}
                     />
                     <button
                       className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-amber-200 px-4 text-xs font-semibold text-[#221a1d] transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
@@ -444,10 +437,10 @@ export function AdminDashboard() {
                     </button>
                     <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/20 p-3 text-xs text-white/70 hover:border-[#d5af91]/60">
                       <ImagePlus size={16} aria-hidden="true" />
-                      {uploadingLogo || savingLogo ? "Uploading and publishing logo..." : "Upload logo to Vercel Blob"}
+                      {uploadingLogo || savingLogo ? "Processing and saving logo..." : "Choose logo image (no Blob required)"}
                       <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleLogoUpload} disabled={uploadingLogo || savingLogo} className="sr-only" />
                     </label>
-                    <p className="mt-2 text-[11px] leading-5 text-white/40">Images must be smaller than 8 MB. Connect a PUBLIC Vercel Blob store to the same Vercel project.</p>
+                    <p className="mt-2 text-[11px] leading-5 text-white/40">Images up to 10 MB are optimized in your browser and saved in PostgreSQL. No Blob setup is needed.</p>
                   </div>
                 </div>
               )}
@@ -560,7 +553,7 @@ export function AdminDashboard() {
 
                   <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-white/15 px-3.5 text-xs text-white/65 transition hover:border-amber-200/35 hover:text-amber-100">
                     <ImagePlus size={16} aria-hidden="true" />
-                    {uploadingImage ? "Uploading image…" : "Upload image to Blob (JPG, PNG, WebP — max 8 MB)"}
+                    {uploadingImage ? "Preparing image…" : "Choose image (JPG, PNG, WebP — no Blob required)"}
                     <input
                       accept="image/png,image/jpeg,image/gif,image/webp"
                       className="sr-only"
